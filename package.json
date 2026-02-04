@@ -1,0 +1,30 @@
+{
+  "name": "pneuma-quest",
+  "version": "2.0.0",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "scripts": {
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:push": "prisma db push",
+    "build": "prisma generate && tsc && esbuild dist/index.js --bundle --platform=node --format=cjs --outfile=dist/index.cjs --external:@prisma/client --banner:js=\"var import_meta_url=require('url').pathToFileURL(__filename).href;\" --define:import.meta.url=import_meta_url && find node_modules -name 'olm.wasm' -exec cp {} dist/ \\;",
+    "start": "node dist/index.cjs",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@towns-protocol/bot": "1.0.2",
+    "@hono/node-server": "^1.13.0",
+    "@prisma/client": "^6.2.1",
+    "hono": "^4.7.11",
+    "viem": "^2.0.0",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "esbuild": "^0.20.0",
+    "prisma": "^6.2.1",
+    "typescript": "^5.2.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

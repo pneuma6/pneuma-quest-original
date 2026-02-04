@@ -1,0 +1,91 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// Pool-based Quest Models (Roulette & Funding)
+// All funds are stored in and paid from the gas wallet (same as HypePool)
+// ============================================================================
+
+model PoolQuest {
+  id              String   @id @default(cuid())
+  channelId       String   // Towns protocol channel ID
+  creatorId       String   // User who created the quest
+
+  type            String   // "ROULETTE" | "FUNDING"
+  status          String   @default("OPEN") // "OPEN" | "COMPLETED" | "FAILED"
+
+  requiredPlayers Int
+  stakeWei        String   // BigInt stored as string (wei)
+  targetWallet    String?  // Only for FUNDING type
+
+  createdAt       DateTime @default(now())
+  deadline        DateTime
+
+  totalPoolWei    String   @default("0") // BigInt stored as string
+  platformFeeWei  String   @default("0") // BigInt stored as string
+
+  payoutsDone     Boolean  @default(false)
+  refundsDone     Boolean  @default(false)
+
+  // Transaction hashes for audit
+  payoutTxHashes  String?  // JSON array of tx hashes
+  refundTxHashes  String?  // JSON array of tx hashes
+  feeTxHash       String?  // Platform fee tx hash
+
+  participants    PoolParticipant[]
+
+  @@index([channelId])
+  @@index([status])
+}
+
+model PoolParticipant {
+  id            String   @id @default(cuid())
+  questId       String
+  address       String   // Participant's wallet address
+  userId        String   // Towns user ID
+
+  amountWei     String   // BigInt stored as string (wei)
+  depositTxHash String?  // Transaction hash of deposit
+
+  paidOut       Boolean  @default(false)
+  payoutTxHash  String?  // Transaction hash of payout
+  payoutWei     String?  // Amount paid out (wei)
+
+  refunded      Boolean  @default(false)
+  refundTxHash  String?  // Transaction hash of refund
+
+  createdAt     DateTime @default(now())
+  depositedAt   DateTime? // When deposit was confirmed
+
+  quest         PoolQuest @relation(fields: [questId], references: [id])
+
+  @@unique([questId, address])
+  @@unique([questId, userId])
+  @@index([questId])
+  @@index([address])
+}
+
+// ============================================================================
+// Idempotency: Processed Transactions (same as HypePool)
+// Prevents double-processing of deposits
+// ============================================================================
+
+model ProcessedTx {
+  txHash      String   @id // Transaction hash as primary key
+  processedAt DateTime @default(now())
+  fromAddress String   // Sender address (lowercased)
+  toAddress   String   // Recipient address (lowercased)
+  valueWei    String   // Amount in wei
+  blockNumber BigInt   // Block number where tx was found
+
+  @@index([fromAddress])
+}
